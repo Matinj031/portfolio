@@ -33,22 +33,25 @@
 
         <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 mt-16">
           <!-- Contact Cards -->
-          <div class="lg:col-span-5 space-y-6">
+          <div class="lg:col-span-5 min-w-0 space-y-6">
             <Motion v-for="(contact, index) in contacts" :key="contact.key"
               :initial="isMounted ? { opacity: 0, x: isRtl ? 100 : -100 } : false" :animate="{ opacity: 1, x: 0 }"
               :transition="{ duration: 0.8, delay: 0.2 + index * 0.1 }">
 
-              <div class="contact-card group block relative">
-                <div
+              <!-- The whole card is the link; its accessible name is the visible label + value. -->
+              <a :href="contact.href" :target="contact.external ? '_blank' : undefined"
+                :rel="contact.external ? 'noopener noreferrer' : undefined"
+                class="contact-card group block relative rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+                <div aria-hidden="true"
                   class="absolute -inset-0.5 opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500 rounded-3xl"
                   :style="{ background: contact.gradient }"></div>
-                <div class="relative p-8 rounded-3xl bg-card/90 border border-border backdrop-blur-2xl overflow-hidden">
-                  <div
+                <div class="relative p-5 sm:p-8 rounded-3xl bg-card/90 border border-border backdrop-blur-2xl overflow-hidden">
+                  <div aria-hidden="true"
                     class="absolute top-0 end-0 w-40 h-40 opacity-0 group-hover:opacity-20 transition-opacity duration-500 blur-3xl rounded-full"
                     :style="{ background: contact.gradient }"></div>
-                  <div class="relative flex items-center gap-5">
-                    <div
-                      class="icon-container group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500"
+                  <div class="relative flex items-center gap-4 sm:gap-5">
+                    <div aria-hidden="true"
+                      class="icon-container shrink-0 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500"
                       :style="{ background: contact.iconBg }">
                       <div v-html="contact.icon" class="icon-svg"></div>
                     </div>
@@ -56,25 +59,26 @@
                       <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                         {{ contact.label }}
                       </p>
-                      <p class="text-lg font-bold text-foreground truncate">
+                      <p class="text-base sm:text-lg font-bold text-foreground wrap-anywhere">
                         <bdi dir="ltr">{{ contact.value }}</bdi>
                       </p>
                     </div>
 
-                    <InteractiveHoverButton
-                      :href="contact.href"
-                      :target="contact.external ? '_blank' : undefined"
-                      :text="contact.label"
-                    />
+                    <!-- Decorative "go" arrow, mirrored in RTL -->
+                    <svg aria-hidden="true"
+                      class="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground transition-transform duration-300 rtl:-scale-x-100 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6" />
+                    </svg>
                   </div>
                 </div>
-              </div>
+              </a>
             </Motion>
           </div>
 
           <!-- Form -->
           <Motion :initial="isMounted ? { opacity: 0, x: isRtl ? -100 : 100 } : false" :animate="{ opacity: 1, x: 0 }"
-            :transition="{ duration: 1, delay: 0.6 }" class="lg:col-span-7">
+            :transition="{ duration: 1, delay: 0.6 }" class="lg:col-span-7 min-w-0">
 
             <div class="relative">
               <div
@@ -522,6 +526,14 @@ onBeforeUnmount(() => {
   justify-content: center;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
+}
+
+/* Narrow phones: smaller icon so the email address fits on one line. */
+@media (max-width: 639px) {
+  .icon-container {
+    width: 48px;
+    height: 48px;
+  }
 }
 
 .form-label {
