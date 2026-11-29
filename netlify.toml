@@ -1,10 +1,15 @@
+# Netlify detects pnpm from pnpm-lock.yaml and installs the exact version pinned
+# in package.json "packageManager" via Corepack. Keep NODE_VERSION on 24: Node
+# 26's bundled Corepack has been reported to fail with pnpm 11+ on Netlify.
 [build]
-  command = "npm run build"
+  command = "pnpm build"
+  # Nuxt's static preset writes the prerendered site here.
   publish = ".output/public"
 
 [build.environment]
   NODE_VERSION = "24"
   NODE_OPTIONS = "--max-old-space-size=4096"
+  # Only read by npm installs; inert while Netlify installs with pnpm.
   NPM_FLAGS = "--legacy-peer-deps"
 
 # Enable caching
