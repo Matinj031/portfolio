@@ -10,7 +10,9 @@
     "dev": "nuxi dev",
     "build": "nuxi build",
     "preview": "nuxi preview",
-    "postinstall": "nuxi prepare"
+    "postinstall": "nuxi prepare",
+    "smoke": "node scripts/smoke.mjs",
+    "test:overflow": "node scripts/overflow.mjs"
   },
   "dependencies": {
     "@nuxt/content": "^3.14.0",
