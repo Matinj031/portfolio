@@ -34,8 +34,12 @@ async function check({ path, mustContain }) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
     const ms = Date.now() - started
-    let note = res.redirected ? `redirected to ${new URL(res.url).pathname}` : ''
-    let ok = res.status === 200
+    const finalPath = new URL(res.url).pathname
+    // A redirect to a different page (e.g. a login wall) is a failure even if
+    // that page answers 200. A trailing-slash-only redirect is fine.
+    const samePage = finalPath.replace(/\/$/, '') === path.replace(/\/$/, '')
+    let note = res.redirected ? `redirected to ${finalPath}` : ''
+    let ok = res.status === 200 && samePage
     if (ok && mustContain) {
       const body = await res.text()
       if (!body.includes(mustContain)) {
