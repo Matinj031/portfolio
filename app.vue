@@ -152,12 +152,11 @@ useHead(() => {
 </script>
 
 <!--
-  The main layout of the application which includes the Nuxt layout component
-  containing the loading screen, custom cursor, and the Nuxt page component.
+  The main layout of the application: the Nuxt layout component wrapping the
+  Nuxt page component.
   -->
 <template>
   <NuxtLayout>
-    <custom-cursor />
     <NuxtPage />
   </NuxtLayout>
 </template>
@@ -171,11 +170,5 @@ useHead(() => {
 .page-leave-to {
   opacity: 0;
   filter: blur(1rem);
-}
-
-@media (max-width: 768px) {
-  .cursor-wrapper {
-    display: none !important;
-  }
 }
 </style>
