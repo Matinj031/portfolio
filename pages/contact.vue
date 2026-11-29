@@ -93,6 +93,14 @@
                   </p>
                 </div>
 
+                <!-- Netlify Forms honeypot: bots fill it, people never see or reach it -->
+                <p class="honeypot" aria-hidden="true">
+                  <label>
+                    Leave this field empty
+                    <input v-model="botField" type="text" name="bot-field" tabindex="-1" autocomplete="off" />
+                  </label>
+                </p>
+
                 <div class="space-y-6">
                   <div class="grid md:grid-cols-2 gap-6">
                     <div>
@@ -154,7 +162,7 @@
                   <InteractiveHoverButton type="submit" :disabled="isSubmitting"
                     :text="isSubmitting ? $t('common.sending') : $t('common.sendMessage')" class="w-full" />
 
-                  <div v-if="showSuccess"
+                  <div v-if="showSuccess" role="status"
                     class="p-6 rounded-2xl bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/50">
                     <div class="flex items-center gap-4">
                       <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-content-center">
@@ -172,11 +180,11 @@
                     </div>
                   </div>
 
-                  <div v-if="showError"
+                  <div v-if="showError" role="alert"
                     class="p-6 rounded-2xl bg-gradient-to-r from-red-500/20 to-orange-500/20 border border-red-500/50">
                     <div class="flex items-center gap-4">
                       <div class="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-content-center">
-                        <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
@@ -188,9 +196,38 @@
                         </p>
                       </div>
                     </div>
+
+                    <!-- Delivery failed: put the direct-email route front and centre -->
+                    <div v-if="sendFailed" class="mt-4 pt-4 border-t border-red-500/30">
+                      <p class="text-sm text-foreground mb-3">{{ $t("contact.fallback.errorPrompt") }}</p>
+                      <div class="flex flex-wrap items-center gap-3">
+                        <a :href="`mailto:${CONTACT_EMAIL}`"
+                          class="text-lg font-bold text-foreground underline underline-offset-4 break-all">
+                          <bdi dir="ltr">{{ CONTACT_EMAIL }}</bdi>
+                        </a>
+                        <button type="button" class="copy-button" @click="copyEmail">
+                          {{ $t("contact.fallback.copy") }}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </form>
+
+              <!-- Permanent fallback: email works even if form delivery doesn't -->
+              <div class="relative mt-6 p-6 rounded-3xl bg-card/95 border border-border">
+                <p class="text-sm text-muted-foreground mb-3">{{ $t("contact.fallback.prompt") }}</p>
+                <div class="flex flex-wrap items-center gap-3">
+                  <a :href="`mailto:${CONTACT_EMAIL}`"
+                    class="font-bold text-foreground underline underline-offset-4 break-all">
+                    <bdi dir="ltr">{{ CONTACT_EMAIL }}</bdi>
+                  </a>
+                  <button type="button" class="copy-button" @click="copyEmail">
+                    {{ $t("contact.fallback.copy") }}
+                  </button>
+                  <span class="text-sm text-muted-foreground" aria-live="polite">{{ copyStatus }}</span>
+                </div>
+              </div>
             </div>
           </Motion>
         </div>
@@ -216,14 +253,22 @@ const showError = ref(false);
 const errorMessage = ref("");
 const fieldErrors = ref<ContactFormErrors>({});
 const isMounted = ref(false);
+// Set only when delivery itself failed (not on validation errors), so the
+// error box can surface the direct-email fallback.
+const sendFailed = ref(false);
+// Netlify Forms honeypot value; real visitors never fill it.
+const botField = ref("");
+const copyStatus = ref("");
+
+const CONTACT_EMAIL = "matinjahi@gmail.com";
 
 // Language-neutral decoration (icons, gradients, links) plus the factual
 // contact values, which are never translated. Only the label is localized.
 const contactChannels = [
   {
     key: "email",
-    value: "matinjahi@gmail.com",
-    href: "mailto:matinjahi@gmail.com",
+    value: CONTACT_EMAIL,
+    href: `mailto:${CONTACT_EMAIL}`,
     gradient: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
     iconBg: "rgba(102, 126, 234, 0.1)",
     icon: '<svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>',
@@ -285,10 +330,27 @@ let scene: THREE.Scene,
 
 let handleResize: (() => void) | null = null;
 
+let copyStatusTimer: ReturnType<typeof setTimeout> | undefined;
+
+const copyEmail = async () => {
+  try {
+    await navigator.clipboard.writeText(CONTACT_EMAIL);
+    copyStatus.value = t("contact.fallback.copied");
+  } catch {
+    copyStatus.value = t("contact.fallback.copyFailed");
+  }
+  // Clear the transient confirmation so a repeated copy is announced again.
+  clearTimeout(copyStatusTimer);
+  copyStatusTimer = setTimeout(() => {
+    copyStatus.value = "";
+  }, 4000);
+};
+
 const handleSubmit = async () => {
   // Reset errors
   showError.value = false;
   showSuccess.value = false;
+  sendFailed.value = false;
   errorMessage.value = "";
   fieldErrors.value = {};
 
@@ -327,48 +389,33 @@ const handleSubmit = async () => {
   isSubmitting.value = true;
 
   try {
-    await $fetch("/api/contact", {
+    // Netlify Forms: the "contact" form is registered at build time from
+    // public/__forms.html, so the submission is posted to that static file.
+    const res = await fetch("/__forms.html", {
       method: "POST",
-      body: {
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        "form-name": "contact",
         name: form.value.name,
         email: form.value.email,
         subject: form.value.subject,
         message: form.value.message,
-      },
+        "bot-field": botField.value,
+      }).toString(),
     });
 
-    // Show success message
-    showSuccess.value = true;
-
-    // Reset form
-    form.value = { name: "", email: "", subject: "", message: "" };
-
-    // Hide success message after 5 seconds
-    setTimeout(() => {
-      showSuccess.value = false;
-    }, 5000);
-
-  } catch (error: any) {
-    console.error("Failed to send message:", error);
-
-    // Check if it's a validation error from server
-    if (error.data?.errors) {
-      fieldErrors.value = error.data.errors;
-      errorMessage.value = t("contact.errors.fixErrors");
-    } else if (error.statusCode === 429) {
-      // Rate limit error
-      errorMessage.value = error.data?.error || t("contact.errors.rateLimited");
-    } else {
-      // Generic error
-      errorMessage.value = error.data?.error || t("contact.errors.generic");
+    if (!res.ok) {
+      throw new Error(`Form submission failed with HTTP ${res.status}`);
     }
 
+    // Messages stay visible until the next submission (no auto-dismiss).
+    showSuccess.value = true;
+    form.value = { name: "", email: "", subject: "", message: "" };
+  } catch (error) {
+    console.error("Failed to send message:", error);
+    errorMessage.value = t("contact.errors.generic");
+    sendFailed.value = true;
     showError.value = true;
-
-    // Hide error message after 7 seconds
-    setTimeout(() => {
-      showError.value = false;
-    }, 7000);
   } finally {
     isSubmitting.value = false;
   }
@@ -462,6 +509,7 @@ onBeforeUnmount(() => {
   if (handleResize) {
     window.removeEventListener("resize", handleResize);
   }
+  clearTimeout(copyStatusTimer);
 });
 </script>
 
@@ -516,5 +564,36 @@ onBeforeUnmount(() => {
   font-size: 0.875rem;
   color: #ef4444;
   font-weight: 500;
+}
+
+/* Honeypot: removed from layout and view without display:none, which some
+   bots detect. aria-hidden + tabindex="-1" keep it out of AT and tab order. */
+.honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.copy-button {
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.copy-button:hover {
+  background: var(--accent-hover);
+}
+
+.copy-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 </style>

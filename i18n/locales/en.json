@@ -276,6 +276,13 @@
     "successTitle": "Message Sent!",
     "successText": "I'll get back to you within 24 hours",
     "errorTitle": "Error!",
+    "fallback": {
+      "prompt": "Prefer email? Write to me directly:",
+      "errorPrompt": "Your message wasn't sent. Please email me directly instead:",
+      "copy": "Copy email",
+      "copied": "Copied",
+      "copyFailed": "Couldn't copy. Please select the address manually."
+    },
     "contactLabels": {
       "email": "Email",
       "telegram": "Telegram",
