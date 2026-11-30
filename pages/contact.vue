@@ -33,22 +33,25 @@
 
         <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 mt-16">
           <!-- Contact Cards -->
-          <div class="lg:col-span-5 space-y-6">
+          <div class="lg:col-span-5 min-w-0 space-y-6">
             <Motion v-for="(contact, index) in contacts" :key="contact.key"
               :initial="isMounted ? { opacity: 0, x: isRtl ? 100 : -100 } : false" :animate="{ opacity: 1, x: 0 }"
               :transition="{ duration: 0.8, delay: 0.2 + index * 0.1 }">
 
-              <div class="contact-card group block relative">
-                <div
+              <!-- The whole card is the link; its accessible name is the visible label + value. -->
+              <a :href="contact.href" :target="contact.external ? '_blank' : undefined"
+                :rel="contact.external ? 'noopener noreferrer' : undefined"
+                class="contact-card group block relative rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+                <div aria-hidden="true"
                   class="absolute -inset-0.5 opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500 rounded-3xl"
                   :style="{ background: contact.gradient }"></div>
-                <div class="relative p-8 rounded-3xl bg-card/90 border border-border backdrop-blur-2xl overflow-hidden">
-                  <div
+                <div class="relative p-5 sm:p-8 rounded-3xl bg-card/90 border border-border backdrop-blur-2xl overflow-hidden">
+                  <div aria-hidden="true"
                     class="absolute top-0 end-0 w-40 h-40 opacity-0 group-hover:opacity-20 transition-opacity duration-500 blur-3xl rounded-full"
                     :style="{ background: contact.gradient }"></div>
-                  <div class="relative flex items-center gap-5">
-                    <div
-                      class="icon-container group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500"
+                  <div class="relative flex items-center gap-4 sm:gap-5">
+                    <div aria-hidden="true"
+                      class="icon-container shrink-0 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500"
                       :style="{ background: contact.iconBg }">
                       <div v-html="contact.icon" class="icon-svg"></div>
                     </div>
@@ -56,25 +59,26 @@
                       <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
                         {{ contact.label }}
                       </p>
-                      <p class="text-lg font-bold text-foreground truncate">
+                      <p class="text-base sm:text-lg font-bold text-foreground wrap-anywhere">
                         <bdi dir="ltr">{{ contact.value }}</bdi>
                       </p>
                     </div>
 
-                    <InteractiveHoverButton
-                      :href="contact.href"
-                      :target="contact.external ? '_blank' : undefined"
-                      :text="contact.label"
-                    />
+                    <!-- Decorative "go" arrow, mirrored in RTL -->
+                    <svg aria-hidden="true"
+                      class="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground transition-transform duration-300 rtl:-scale-x-100 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6" />
+                    </svg>
                   </div>
                 </div>
-              </div>
+              </a>
             </Motion>
           </div>
 
           <!-- Form -->
           <Motion :initial="isMounted ? { opacity: 0, x: isRtl ? -100 : 100 } : false" :animate="{ opacity: 1, x: 0 }"
-            :transition="{ duration: 1, delay: 0.6 }" class="lg:col-span-7">
+            :transition="{ duration: 1, delay: 0.6 }" class="lg:col-span-7 min-w-0">
 
             <div class="relative">
               <div
@@ -92,6 +96,14 @@
                     {{ $t("contact.formHelp") }}
                   </p>
                 </div>
+
+                <!-- Netlify Forms honeypot: bots fill it, people never see or reach it -->
+                <p class="honeypot" aria-hidden="true">
+                  <label>
+                    Leave this field empty
+                    <input v-model="botField" type="text" name="bot-field" tabindex="-1" autocomplete="off" />
+                  </label>
+                </p>
 
                 <div class="space-y-6">
                   <div class="grid md:grid-cols-2 gap-6">
@@ -154,7 +166,7 @@
                   <InteractiveHoverButton type="submit" :disabled="isSubmitting"
                     :text="isSubmitting ? $t('common.sending') : $t('common.sendMessage')" class="w-full" />
 
-                  <div v-if="showSuccess"
+                  <div v-if="showSuccess" role="status"
                     class="p-6 rounded-2xl bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/50">
                     <div class="flex items-center gap-4">
                       <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-content-center">
@@ -172,11 +184,11 @@
                     </div>
                   </div>
 
-                  <div v-if="showError"
+                  <div v-if="showError" role="alert"
                     class="p-6 rounded-2xl bg-gradient-to-r from-red-500/20 to-orange-500/20 border border-red-500/50">
                     <div class="flex items-center gap-4">
                       <div class="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-content-center">
-                        <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
@@ -188,9 +200,38 @@
                         </p>
                       </div>
                     </div>
+
+                    <!-- Delivery failed: put the direct-email route front and centre -->
+                    <div v-if="sendFailed" class="mt-4 pt-4 border-t border-red-500/30">
+                      <p class="text-sm text-foreground mb-3">{{ $t("contact.fallback.errorPrompt") }}</p>
+                      <div class="flex flex-wrap items-center gap-3">
+                        <a :href="`mailto:${CONTACT_EMAIL}`"
+                          class="text-lg font-bold text-foreground underline underline-offset-4 break-all">
+                          <bdi dir="ltr">{{ CONTACT_EMAIL }}</bdi>
+                        </a>
+                        <button type="button" class="copy-button" @click="copyEmail">
+                          {{ $t("contact.fallback.copy") }}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </form>
+
+              <!-- Permanent fallback: email works even if form delivery doesn't -->
+              <div class="relative mt-6 p-6 rounded-3xl bg-card/95 border border-border">
+                <p class="text-sm text-muted-foreground mb-3">{{ $t("contact.fallback.prompt") }}</p>
+                <div class="flex flex-wrap items-center gap-3">
+                  <a :href="`mailto:${CONTACT_EMAIL}`"
+                    class="font-bold text-foreground underline underline-offset-4 break-all">
+                    <bdi dir="ltr">{{ CONTACT_EMAIL }}</bdi>
+                  </a>
+                  <button type="button" class="copy-button" @click="copyEmail">
+                    {{ $t("contact.fallback.copy") }}
+                  </button>
+                  <span class="text-sm text-muted-foreground" aria-live="polite">{{ copyStatus }}</span>
+                </div>
+              </div>
             </div>
           </Motion>
         </div>
@@ -216,14 +257,22 @@ const showError = ref(false);
 const errorMessage = ref("");
 const fieldErrors = ref<ContactFormErrors>({});
 const isMounted = ref(false);
+// Set only when delivery itself failed (not on validation errors), so the
+// error box can surface the direct-email fallback.
+const sendFailed = ref(false);
+// Netlify Forms honeypot value; real visitors never fill it.
+const botField = ref("");
+const copyStatus = ref("");
+
+const CONTACT_EMAIL = "matinjahi@gmail.com";
 
 // Language-neutral decoration (icons, gradients, links) plus the factual
 // contact values, which are never translated. Only the label is localized.
 const contactChannels = [
   {
     key: "email",
-    value: "matinjahi@gmail.com",
-    href: "mailto:matinjahi@gmail.com",
+    value: CONTACT_EMAIL,
+    href: `mailto:${CONTACT_EMAIL}`,
     gradient: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
     iconBg: "rgba(102, 126, 234, 0.1)",
     icon: '<svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>',
@@ -285,10 +334,27 @@ let scene: THREE.Scene,
 
 let handleResize: (() => void) | null = null;
 
+let copyStatusTimer: ReturnType<typeof setTimeout> | undefined;
+
+const copyEmail = async () => {
+  try {
+    await navigator.clipboard.writeText(CONTACT_EMAIL);
+    copyStatus.value = t("contact.fallback.copied");
+  } catch {
+    copyStatus.value = t("contact.fallback.copyFailed");
+  }
+  // Clear the transient confirmation so a repeated copy is announced again.
+  clearTimeout(copyStatusTimer);
+  copyStatusTimer = setTimeout(() => {
+    copyStatus.value = "";
+  }, 4000);
+};
+
 const handleSubmit = async () => {
   // Reset errors
   showError.value = false;
   showSuccess.value = false;
+  sendFailed.value = false;
   errorMessage.value = "";
   fieldErrors.value = {};
 
@@ -327,48 +393,33 @@ const handleSubmit = async () => {
   isSubmitting.value = true;
 
   try {
-    await $fetch("/api/contact", {
+    // Netlify Forms: the "contact" form is registered at build time from
+    // public/__forms.html, so the submission is posted to that static file.
+    const res = await fetch("/__forms.html", {
       method: "POST",
-      body: {
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        "form-name": "contact",
         name: form.value.name,
         email: form.value.email,
         subject: form.value.subject,
         message: form.value.message,
-      },
+        "bot-field": botField.value,
+      }).toString(),
     });
 
-    // Show success message
-    showSuccess.value = true;
-
-    // Reset form
-    form.value = { name: "", email: "", subject: "", message: "" };
-
-    // Hide success message after 5 seconds
-    setTimeout(() => {
-      showSuccess.value = false;
-    }, 5000);
-
-  } catch (error: any) {
-    console.error("Failed to send message:", error);
-
-    // Check if it's a validation error from server
-    if (error.data?.errors) {
-      fieldErrors.value = error.data.errors;
-      errorMessage.value = t("contact.errors.fixErrors");
-    } else if (error.statusCode === 429) {
-      // Rate limit error
-      errorMessage.value = error.data?.error || t("contact.errors.rateLimited");
-    } else {
-      // Generic error
-      errorMessage.value = error.data?.error || t("contact.errors.generic");
+    if (!res.ok) {
+      throw new Error(`Form submission failed with HTTP ${res.status}`);
     }
 
+    // Messages stay visible until the next submission (no auto-dismiss).
+    showSuccess.value = true;
+    form.value = { name: "", email: "", subject: "", message: "" };
+  } catch (error) {
+    console.error("Failed to send message:", error);
+    errorMessage.value = t("contact.errors.generic");
+    sendFailed.value = true;
     showError.value = true;
-
-    // Hide error message after 7 seconds
-    setTimeout(() => {
-      showError.value = false;
-    }, 7000);
   } finally {
     isSubmitting.value = false;
   }
@@ -462,6 +513,7 @@ onBeforeUnmount(() => {
   if (handleResize) {
     window.removeEventListener("resize", handleResize);
   }
+  clearTimeout(copyStatusTimer);
 });
 </script>
 
@@ -474,6 +526,14 @@ onBeforeUnmount(() => {
   justify-content: center;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
+}
+
+/* Narrow phones: smaller icon so the email address fits on one line. */
+@media (max-width: 639px) {
+  .icon-container {
+    width: 48px;
+    height: 48px;
+  }
 }
 
 .form-label {
@@ -516,5 +576,36 @@ onBeforeUnmount(() => {
   font-size: 0.875rem;
   color: #ef4444;
   font-weight: 500;
+}
+
+/* Honeypot: removed from layout and view without display:none, which some
+   bots detect. aria-hidden + tabindex="-1" keep it out of AT and tab order. */
+.honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.copy-button {
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.copy-button:hover {
+  background: var(--accent-hover);
+}
+
+.copy-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 </style>

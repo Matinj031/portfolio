@@ -2,14 +2,17 @@
   "name": "nuxt-app",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=24.11.0"
+    "node": ">=24.22.3"
   },
   "scripts": {
     "dev": "nuxi dev",
     "build": "nuxi build",
     "preview": "nuxi preview",
-    "postinstall": "nuxi prepare"
+    "postinstall": "nuxi prepare",
+    "smoke": "node scripts/smoke.mjs",
+    "test:overflow": "node scripts/overflow.mjs"
   },
   "dependencies": {
     "@nuxt/content": "^3.14.0",

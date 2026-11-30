@@ -10,11 +10,6 @@
 <style>
 @reference "../assets/css/main.css";
 
-* {
-  cursor: none !important;
-  user-select: none !important;
-}
-
 body {
   @apply bg-background text-foreground;
 }

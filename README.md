@@ -8,7 +8,7 @@ A modern, animated portfolio website built with Nuxt 3, showcasing frontend deve
 
 - 🎨 Modern UI with custom animations (GSAP, Three.js)
 - 🌓 Dark/Light mode support
-- 📧 **Functional contact form with email delivery**
+- 📧 **Contact form via Netlify Forms, with a mailto fallback**
 - 🎯 SEO optimized with structured data
 - 📱 Fully responsive design
 - 🚀 Server-side rendering (SSR)
@@ -35,6 +35,8 @@ A modern, animated portfolio website built with Nuxt 3, showcasing frontend deve
 - **VueUse** - Vue composition utilities
 
 ## 📧 Contact Form Setup
+
+> **Legacy / currently unused** — the site is statically prerendered (nitro preset `'static'`), so the form uses Netlify Forms. Kept for a possible future serverless setup.
 
 The contact form is fully functional and sends emails to `matinjahi@gmail.com`. To set it up:
 

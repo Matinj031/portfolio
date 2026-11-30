@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Netlify Forms detection</title>
+  </head>
+  <body>
+    <!--
+      Netlify Forms detection only. The site is statically prerendered and the
+      contact page renders its form with Vue, so Netlify's build-time form
+      parser needs this plain-HTML copy to register the "contact" form and its
+      fields. pages/contact.vue posts to this file with `form-name=contact`.
+      Keep the field names here in sync with the page.
+    -->
+    <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="contact" />
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <input type="text" name="subject" />
+      <textarea name="message"></textarea>
+      <input type="text" name="bot-field" />
+    </form>
+  </body>
+</html>

@@ -1,5 +1,9 @@
 import { Resend } from 'resend'
 
+// TODO: Dead code while `nitro.preset` is 'static' (nuxt.config.ts): static
+// builds never deploy server routes, so this endpoint does not exist in
+// production. pages/contact.vue submits via Netlify Forms instead
+// (public/__forms.html). Kept for a possible future serverless setup.
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   
